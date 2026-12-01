@@ -1,45 +1,68 @@
-# OILINK — Prototype Aplikasi
+# OILINK — Prototype Aplikasi (v2)
 
-**OILINK** menyewakan sensor IoT (sensor ultrasonik + ESP32) kepada **pengepul oli bekas**. Sensor dipasang di drum penampungan oli di bengkel mitra; aplikasi menampilkan isi drum, memberi notifikasi saat hampir penuh, menyusun rute penjemputan, dan mencatat setiap penjemputan sebagai **bukti serah terima limbah B3 (Digital Waste Passport)**.
+**OILINK adalah sistem pelacakan oli bekas dua lapis yang mencatat setiap liter dari bengkel sampai ke pengolah resmi**, supaya oli bekas tidak bocor jadi bahan oli palsu atau mencemari lingkungan.
 
-> Prototype untuk demo lomba bisnis INTION 3.0. **Semua data sensor disimulasikan** di browser — belum ada hardware atau backend. Semua nama bengkel, pengepul, dan pengelola adalah **fiktif**.
+> Prototype untuk demo lomba bisnis INTION 3.0. **Semua data disimulasikan** di browser — tanpa backend, login, pembayaran, atau hardware sungguhan. Semua nama bengkel, pengepul, pengumpul, dan merek pelumas adalah **fiktif**.
 
-## Fitur
+## Masalah
 
-| Fitur | Basic | Pro |
+- Bengkel tidak tahu siapa pengepulnya; penjemputan ±2 bulan sekali tanpa catatan.
+- Hanya **±10%** oli bekas yang sampai ke pengolah resmi.
+- Sistem pemerintah (Festronik/Silacak) baru mencatat dari truk — rantai **bengkel → truk** tidak tercatat.
+
+## Konsep
+
+**Dua lapis pelacakan**
+1. **Lapis QR (semua bengkel):** stiker QR di drum. Bengkel lapor isi (¼ / ½ / ¾ / penuh) dan minta jemput; pengepul scan QR saat menjemput → serah terima tercatat. Isi drum di antara laporan diestimasi dari laju rata-rata.
+2. **Lapis IoT (bengkel besar, ±600 L/bulan):** sensor ultrasonik + ESP32 mengukur isi drum otomatis (`distance_cm → liter`), ada prediksi penuh dan laporan limbah B3 otomatis.
+
+**Rantai yang dilacak:** `Bengkel → Pengepul lokal → Pengumpul/pengolah berizin`. Setiap perpindahan = serah terima (Digital Waste Passport).
+
+**Neraca liter (mass balance):** liter yang diambil pengepul dari bengkel dibandingkan dengan liter yang ia setor ke pengumpul berizin. Selisih > 10% → **"Potensi kebocoran"**.
+
+## Peran di aplikasi
+
+| Peran | Yang dilihat/dilakukan | Bayar |
 |---|---|---|
-| Notifikasi saat drum mencapai ambang (in-app + browser Notification) | ✓ ambang 80% | ✓ ambang per bengkel (L atau %) |
-| Daftar bengkel siap dijemput + rute sederhana (nearest-neighbor) | ✓ | ✓ |
-| Dashboard inventory semua drum | 🔒 | ✓ |
-| Prediksi kapan drum penuh (regresi linear 48 jam) | 🔒 | ✓ |
-| Optimasi Rute: pilih bengkel → nearest-neighbor + 2-opt, dipecah sesuai kapasitas kendaraan | 🔒 | ✓ |
-| Riwayat & laporan serah terima, ekspor CSV | 🔒 | ✓ |
+| **Pengumpul berizin** (pengguna utama) | Ringkasan pasokan, peta semua bengkel, neraca liter per pengepul, optimasi rute & penugasan, prediksi penuh, riwayat + CSV | Dashboard Rp1 jt/bulan (uji coba gratis 2–3 bulan) |
+| **Pengepul lokal** (mitra) | Siap jemput, rute + Google Maps, scan QR → bukti serah terima, setor ke pengumpul, badge mitra terverifikasi | Gratis |
+| **Bengkel kecil** | Lapor isi via QR, minta jemput, info pengepul resmi & jadwal, bukti serah terima, QR drum | QR Rp15–20 rb/bulan |
+| **Bengkel besar** | Semua fitur bengkel kecil + sensor otomatis, grafik 14 hari, prediksi, **laporan limbah B3 triwulan** | Sensor Rp75 rb/bulan + aktivasi, laporan B3 Rp75 rb/bulan |
+| **Produsen pelumas** (sponsor) | Dashboard agregat: % oli tertelusur, liter per kabupaten, tren bulanan, jumlah bengkel | Sponsor ±Rp10 rb per bengkel/bulan |
 
-Fitur Pro tetap terlihat di akun Basic (diburamkan + tombol "Upgrade ke Pro"). Saklar Basic ⇄ Pro ada di header.
+Peran dipilih di halaman pembuka dan bisa diganti cepat lewat pilihan peran di header.
 
-Lainnya: peta OpenStreetMap, detail bengkel (ilustrasi drum, `distance_cm` mentah → liter, grafik 14 hari), serah terima dengan scan QR (atau kode manual), bukti serah terima ber-QR + kirim via WhatsApp, rantai bengkel → pengepul → pengelola berizin, tampilan bengkel (isi drum, jadwal jemput, QR drum yang bisa dicetak/diunduh), simulator sensor, PWA.
+## Data demo (DIY)
+
+- 1 pengumpul berizin: *PT Daur Oli Nusantara (Demo)* — status uji coba gratis, sisa 47 hari.
+- 3 pengepul mitra: pick-up 600 L (Bantul), motor + jeriken 120 L (Kota Yogyakarta), pick-up box 800 L (Sleman).
+- 18 bengkel di Sleman, Bantul, dan Kota Yogyakarta: 13 bengkel kecil (QR, drum 100 L, ±175 L/bulan) dan 5 bengkel besar (sensor, drum 200 L, ±600–800 L/bulan, satu sensor offline).
+- Riwayat 3 bulan: serah terima bengkel → pengepul dan setoran mingguan pengepul → pengumpul. **UD Mitra Oli Sleman (Demo)** sengaja dibuat menyetor ±25% lebih sedikit supaya "Potensi kebocoran" terlihat.
 
 ## Stack
 
-Vite + React 18 + TypeScript (strict) · Tailwind CSS v4 · React Router · Leaflet/react-leaflet + OSM · qrcode + html5-qrcode · Recharts · Zustand (persist ke localStorage) · vite-plugin-pwa · Vitest.
+Vite + React 18 + TypeScript (strict) · Tailwind CSS v4 · React Router · Leaflet + OpenStreetMap · qrcode + html5-qrcode · Recharts · Zustand (persist ke localStorage, versi store 2 — data v1 otomatis di-reset) · vite-plugin-pwa · Vitest.
 
 ## Struktur
 
 ```
 src/
-  lib/            logika murni + unit test
-    volume.ts       jarak sensor (cm) ⇄ liter
-    prediction.ts   regresi linear & prediksi mencapai ambang
-    route.ts        haversine, nearest-neighbor, 2-opt, pemecahan trip, URL Google Maps
-    misc.ts         PRNG, profil aktivitas bengkel, CSV
-    lib.test.ts     Vitest
+  lib/              logika murni + unit test
+    volume.ts         jarak sensor (cm) ⇄ liter
+    prediction.ts     regresi linear & prediksi mencapai ambang
+    route.ts          haversine, nearest-neighbor, 2-opt, pemecahan trip, URL Google Maps
+    estimate.ts       estimasi isi drum bengkel QR dari laporan terakhir + laju
+    ledger.ts         neraca liter per pengepul & tanda potensi kebocoran
+    b3report.ts       agregasi serah terima per triwulan + batas lapor
+    lib.test.ts, v2.test.ts
   data/
-    seed.ts         12 bengkel fiktif di Magelang + riwayat 14 hari + serah terima awal
-    sensorSource.ts interface SensorSource + SimulatedSensorSource
-  store/          Zustand store (useApp), notifikasi browser, data turunan
-  components/     Layout + bottom nav, UI kit, peta, QR
-  pages/          Landing, Beranda, Peta, Detail, Rute, Serah terima, Bukti, Riwayat,
-                  Notifikasi, Pengaturan, Tentang, Tampilan bengkel
+    seed.ts           data demo DIY (bengkel, pengepul, pengumpul, riwayat 3 bulan)
+    sensorSource.ts   interface SensorSource + SimulatedSensorSource
+  store/            Zustand store (peran, pickup, setoran, notifikasi), data turunan
+  components/       Layout + nav per peran, UI kit, peta, QR, grafik sensor
+  pages/            Landing, AggregatorHome, Ledger, MapPage, RoutePage, CollectorHome, Handover,
+                    Deposit, Receipt, WorkshopHome, WorkshopQr, B3Report, SponsorHome, History,
+                    Pricing, Notifications, Settings, About
 ```
 
 ## Menjalankan lokal
@@ -54,46 +77,25 @@ npm run build      # type-check + build produksi ke dist/
 npm run preview    # menjalankan hasil build (cek PWA)
 ```
 
-Kamera untuk scan QR hanya jalan di **HTTPS** atau `localhost`. Untuk mencoba di HP, pakai hasil deploy Vercel (sudah HTTPS) — atau gunakan input kode manual.
+Kamera untuk scan QR hanya jalan di **HTTPS** atau `localhost`. Di HP, pakai hasil deploy Vercel — atau ketik kode drum manual (mis. `OIL-YK-002`).
 
 ## Deploy ke Vercel
 
-**Cara A — lewat GitHub (disarankan)**
-1. Buat repo baru di GitHub, lalu push folder ini:
-   ```bash
-   git init
-   git add .
-   git commit -m "OILINK prototype"
-   git branch -M main
-   git remote add origin https://github.com/<akun>/oilink-prototype.git
-   git push -u origin main
-   ```
-2. Buka https://vercel.com → login dengan GitHub → **Add New… → Project** → pilih repo tadi.
-3. Vercel mendeteksi **Vite** otomatis (Build: `npm run build`, Output: `dist`). Klik **Deploy**.
-4. Selesai — dapat link publik `https://<nama>.vercel.app`. Setiap `git push` akan deploy ulang otomatis.
+Repo ini sudah terhubung ke GitHub. Di https://vercel.com → **Add New… → Project** → pilih repo → **Deploy** (Vite terdeteksi otomatis: build `npm run build`, output `dist`). Setiap `git push` ke `main` akan deploy ulang otomatis. `vercel.json` berisi rewrite SPA supaya refresh di `/app/...` tidak 404.
 
-**Cara B — Vercel CLI tanpa GitHub**
-```bash
-npm i -g vercel
-vercel          # jawab pertanyaan, terima default
-vercel --prod   # deploy produksi
-```
+## Skenario demo 3 menit
 
-`vercel.json` sudah berisi rewrite SPA, jadi refresh di `/app/peta` dll. tidak 404.
+Sebelum mulai: ⚙ Pengaturan → **Reset data demo**.
 
-## Skenario demo 3 menit untuk juri
+1. **(0:00) Bengkel kecil** — halaman pembuka → *Bengkel kecil*. Tekan **Penuh** di "Lapor isi drum" (seolah dari scan stiker QR), lalu **Minta jemput**. Tunjukkan kartu "Pengepul resmi bengkel Anda" — menjawab masalah "bengkel tidak tahu siapa pengepulnya".
+2. **(0:30) Pengepul lokal** — ganti peran ke *Pengepul lokal*, pilih pengepul bengkel tadi (mis. *Pengepul Motor Kota Lestari*). Lonceng berisi "minta jemput". Buka **Rute** → *Pilih yang siap* → rute optimal + **Buka di Google Maps**.
+3. **(1:00) Scan QR** — tab **Scan QR** → *Mulai serah terima* → scan QR drum (atau tombol *Demo: pakai kode*) → simpan → **bukti serah terima ber-QR**, *Kirim bukti ke bengkel via WhatsApp*.
+4. **(1:30) Setor** — tab **Setor** → buat dokumen setoran ke pengumpul berizin.
+5. **(1:50) Pengumpul berizin** — ganti peran. Tunjukkan liter tertelusur, lalu kartu merah **"Potensi kebocoran"** → **Neraca**: UD Mitra Oli Sleman menyetor ±25% lebih sedikit dari yang diambil. (Juri bisa memicu sendiri lewat ⚙ → *Simulasikan kebocoran*.)
+6. **(2:20) Bengkel besar** — ganti peran. Ilustrasi drum + `distance_cm` → liter dari sensor, grafik 14 hari, prediksi penuh. Tab **Laporan B3** → laporan triwulan + pengingat batas lapor → **Unduh CSV / Cetak PDF**.
+7. **(2:45) Produsen pelumas** — ganti peran. **% oli tertelusur** sampai pengolah resmi (vs ±10% nasional), liter per kabupaten, tren bulanan.
 
-1. **(0:00) Halaman pembuka** — jelaskan model bisnis: sensor disewakan ke pengepul, bengkel gratis. Klik **Masuk sebagai Pengepul (Basic)**.
-2. **(0:20) Beranda Basic** — ringkasan bengkel, total liter siap jemput, daftar "Siap dijemput". Tunjukkan kartu "Inventory semua drum" terkunci (gembok).
-3. **(0:40) Notifikasi** — buka ⚙ Pengaturan → pilih bengkel → **Isi** (atau set kecepatan **600×**). Lonceng menyala: "Drum Bengkel X mencapai … L (…%)".
-4. **(1:00) Rute Basic** — tab **Rute**: semua bengkel di atas ambang diurutkan dari yang terdekat. Klik **Pro** di header.
-5. **(1:20) Optimasi Rute (Pro)** — centang 5–6 bengkel. Tunjukkan **"Sesuai urutan daftar vs. Rute optimal"**, pemecahan trip karena kapasitas pick-up 600 L, saran tunda, garis rute di peta, **Buka di Google Maps**.
-6. **(1:50) Detail bengkel** — ilustrasi drum + `distance_cm` mentah → liter (untuk juri teknik), grafik 14 hari, **prediksi penuh**, atur ambang per bengkel.
-7. **(2:15) Serah terima** — **Mulai serah terima** → scan QR drum (atau ketik `OIL-MGL-001`) → simpan → **bukti serah terima ber-QR**, kirim via WhatsApp, lalu "Serahkan ke pengelola berizin" → rantai lengkap.
-8. **(2:40) Riwayat & CSV** — filter, total per bulan, **Ekspor CSV** untuk pelaporan limbah B3.
-9. **(2:50) Tampilan bengkel** — dari halaman pembuka: isi drum, jadwal jemput, QR drum untuk dicetak.
-
-Tips: sebelum demo, buka ⚙ → **Reset data demo** supaya kondisi awal selalu sama. Siapkan HP lain yang menampilkan **QR drum** (Tampilan bengkel) untuk di-scan secara live.
+Tips: siapkan HP kedua yang membuka tab **QR Drum** (peran bengkel) untuk di-scan secara live.
 
 ## Cara kerja sensor (ringkas)
 
@@ -118,13 +120,13 @@ interface SensorSource {
 }
 ```
 
-Saat ini dipakai `SimulatedSensorSource`. Untuk data sungguhan:
+Saat ini dipakai `SimulatedSensorSource` (hanya untuk bengkel besar). Untuk data sungguhan:
 
 **1. Hardware** — ESP32 + **JSN-SR04T** (tahan cipratan) di tutup drum. Tiap 10–15 menit: ukur jarak (median 5 bacaan), kirim lewat Wi-Fi bengkel (atau modul GSM), lalu deep-sleep.
 
 **2. Payload** (HTTPS POST)
 ```json
-{ "sensor_id": "OIL-MGL-001", "distance_cm": 41.3, "timestamp": "2026-11-22T08:15:00Z", "battery_v": 3.92, "rssi": -67 }
+{ "sensor_id": "OIL-YK-014", "distance_cm": 41.3, "timestamp": "2026-12-01T08:15:00Z", "battery_v": 3.92, "rssi": -67 }
 ```
 
 **3. Backend — Supabase**
@@ -150,23 +152,22 @@ create table readings (
 create index on readings (sensor_id, measured_at desc);
 alter table readings enable row level security;
 ```
-ESP32 tidak memegang service key. Ia memanggil **Edge Function** `/ingest` dengan header `x-device-key`; function memverifikasi hash API key di tabel `devices`, lalu `insert` ke `readings`. (Alternatif sederhana: REST insert `POST /rest/v1/readings` dengan RLS yang memeriksa key per perangkat.)
+ESP32 tidak memegang service key. Ia memanggil **Edge Function** `/ingest` dengan header `x-device-key`; function memverifikasi hash API key di tabel `devices`, lalu `insert` ke `readings`.
 
-Contoh request dari ESP32:
 ```
 POST https://<project>.functions.supabase.co/ingest
 x-device-key: <key-perangkat>
 Content-Type: application/json
 
-{"sensor_id":"OIL-MGL-001","distance_cm":41.3,"timestamp":"2026-11-22T08:15:00Z"}
+{"sensor_id":"OIL-YK-014","distance_cm":41.3,"timestamp":"2026-12-01T08:15:00Z"}
 ```
 
-**4. Frontend** — buat `SupabaseSensorSource implements SensorSource` yang berlangganan **Supabase Realtime** (`postgres_changes` pada tabel `readings`, event `INSERT`) dan meneruskan baris sebagai `SensorReading`. Ganti satu baris di `src/components/SimulatorRunner.tsx`:
+**4. Frontend** — buat `SupabaseSensorSource implements SensorSource` yang berlangganan **Supabase Realtime** (`postgres_changes` pada `readings`, event `INSERT`) lalu ganti satu baris di `src/components/SimulatorRunner.tsx`:
 
 ```ts
 const source: SensorSource = new SupabaseSensorSource(supabaseClient);
 ```
 
-Konversi jarak → liter, ambang, notifikasi, prediksi, dan rute tetap memakai kode yang sama.
+Konversi jarak → liter, ambang, notifikasi, prediksi, neraca, dan rute tetap memakai kode yang sama.
 
-Langkah berikutnya setelah itu: login pengepul/bengkel (Supabase Auth), tabel `handovers` di server, push notification (Web Push / WhatsApp API), dan routing jalan sungguhan (OSRM/OpenRouteService) menggantikan perkiraan haversine.
+Langkah berikutnya: tabel `pickups` & `deposits` di server (dengan tanda tangan digital tiap pihak), login per peran (Supabase Auth), push notification / WhatsApp API, routing jalan sungguhan (OSRM), dan integrasi ke Festronik/Silacak.

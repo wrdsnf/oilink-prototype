@@ -5,6 +5,7 @@ import { SimulatedSensorSource, type SensorSource } from '../data/sensorSource';
 /**
  * Menyambungkan SensorSource ke store. Untuk data sungguhan, ganti `new SimulatedSensorSource(...)`
  * dengan implementasi SensorSource lain (mis. SupabaseSensorSource) — UI tidak perlu diubah.
+ * Hanya bengkel besar (lapis IoT) yang punya sensor; bengkel kecil memakai laporan QR + estimasi.
  */
 export function SimulatorRunner() {
   useEffect(() => {
@@ -14,13 +15,15 @@ export function SimulatorRunner() {
         running: s.sim.running,
         speed: s.sim.speed,
         now: s.sim.now,
-        drums: s.workshops.map((w) => ({
-          sensorId: w.sensorId,
-          drum: w.drum,
-          liters: s.sensors[w.id]?.liters ?? 0,
-          dailyL: w.dailyL,
-          online: w.online,
-        })),
+        drums: s.workshops
+          .filter((w) => w.tier === 'iot')
+          .map((w) => ({
+            sensorId: w.drumCode,
+            drum: w.drum,
+            liters: s.sensors[w.id]?.liters ?? 0,
+            dailyL: w.dailyL,
+            online: w.online,
+          })),
       };
     });
     return source.subscribe((readings, clock) => useApp.getState().ingest(readings, clock));

@@ -79,11 +79,11 @@ export function QrScanner({ onResult }: { onResult: (text: string) => void }) {
 
 export const drumQrValue = (sensorId: string) => `OILINK:DRUM:${sensorId}`;
 
-/** Terima isi QR "OILINK:DRUM:OIL-MGL-001" atau kode manual "OIL-MGL-001" / "001". */
+/** Terima isi QR "OILINK:DRUM:OIL-YK-001" atau kode manual "OIL-YK-001" / "001". */
 export function parseDrumCode(text: string): string {
   const t = text.trim().toUpperCase();
-  const m = t.match(/OIL-MGL-\d{3}/);
+  const m = t.match(/OIL-YK-\d{3}/);
   if (m) return m[0];
-  if (/^\d{1,3}$/.test(t)) return `OIL-MGL-${t.padStart(3, '0')}`;
+  if (/^\d{1,3}$/.test(t)) return `OIL-YK-${t.padStart(3, '0')}`;
   return t;
 }

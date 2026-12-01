@@ -1,6 +1,12 @@
 export type OilType = 'motor' | 'mobil' | 'campur';
-export type Plan = 'basic' | 'pro';
-export type Role = 'collector' | 'workshop';
+
+/** Peran pengguna di demo. */
+export type Role = 'aggregator' | 'collector' | 'workshop-qr' | 'workshop-iot' | 'sponsor';
+
+/** Lapis pelacakan bengkel: QR saja (bengkel kecil) atau QR + sensor IoT (bengkel besar). */
+export type Tier = 'qr' | 'iot';
+
+export type Kabupaten = 'Sleman' | 'Bantul' | 'Kota Yogyakarta';
 
 export interface LatLng {
   lat: number;
@@ -16,22 +22,58 @@ export interface DrumSpec {
   sensorOffsetCm: number;
 }
 
+/** Laporan isi drum manual dari bengkel (scan QR → pilih ¼ / ½ / ¾ / penuh). */
+export interface DrumReport {
+  t: number;
+  liters: number;
+  /** 'pickup' = baseline setelah dikosongkan saat serah terima. */
+  source: 'report' | 'pickup';
+}
+
 export interface Workshop {
   id: string;
   name: string;
   address: string;
-  area: string;
+  kabupaten: Kabupaten;
   lat: number;
   lng: number;
   phone: string;
+  tier: Tier;
   drum: DrumSpec;
   oilType: OilType;
-  sensorId: string;
+  /** Kode drum (tercetak di stiker QR). */
+  drumCode: string;
+  /** Status sensor (hanya bengkel IoT). */
   online: boolean;
-  /** Rata-rata oli masuk per hari (L). Dipakai simulator. */
+  /** Rata-rata oli masuk per hari (L). */
   dailyL: number;
-  /** Ambang khusus (Pro), dalam persen. null = default 80%. */
+  /** Ambang khusus dalam persen. null = default 80%. */
   thresholdPct: number | null;
+  /** Pengepul mitra yang bertugas di bengkel ini. */
+  collectorId: string;
+  /** Laporan manual terakhir (bengkel QR). */
+  lastReport: DrumReport;
+  /** Waktu bengkel menekan "Minta jemput" (null = tidak ada permintaan aktif). */
+  pickupRequestedAt: number | null;
+}
+
+/** Pengepul lokal (mitra gratis). */
+export interface Collector extends LatLng {
+  id: string;
+  name: string;
+  owner: string;
+  phone: string;
+  vehicle: string;
+  capacityL: number;
+  baseLabel: string;
+}
+
+/** Pengumpul/pengolah berizin (pengguna utama yang membayar dashboard). */
+export interface Aggregator extends LatLng {
+  name: string;
+  license: string;
+  baseLabel: string;
+  trialEndsAt: number;
 }
 
 export interface SensorState {
@@ -45,37 +87,48 @@ export interface HistoryPoint {
   l: number;
 }
 
-export interface Handover {
+/** Serah terima tahap 1: bengkel → pengepul. */
+export interface Pickup {
   id: string;
   createdAt: number;
   workshopId: string;
   workshopName: string;
-  collectorName: string;
+  collectorId: string;
   volumeL: number;
   oilType: OilType;
   note: string;
-  processor?: {
-    at: number;
-    name: string;
-    manifestNo: string;
-  };
+  /** Diisi saat pickup ini disetorkan ke pengumpul berizin. */
+  depositId: string | null;
 }
+
+/** Serah terima tahap 2: pengepul → pengumpul berizin (satu dokumen untuk beberapa pickup). */
+export interface Deposit {
+  id: string;
+  createdAt: number;
+  collectorId: string;
+  pickupIds: string[];
+  /** Total liter menurut dokumen pickup (dideklarasikan). */
+  declaredL: number;
+  /** Liter yang benar-benar diterima & diukur di gudang pengumpul. */
+  receivedL: number;
+  note: string;
+}
+
+export type NotifKind = 'full' | 'request' | 'leak' | 'b3' | 'offline';
 
 export interface AppNotification {
   id: string;
   createdAt: number;
-  workshopId: string;
+  kind: NotifKind;
   message: string;
+  /** Tautan di dalam app. */
+  href: string;
+  audience: Role[];
   read: boolean;
-}
-
-export interface Collector {
-  name: string;
-  vehicleCapacityL: number;
-  depot: LatLng & { label: string };
 }
 
 export interface Schedule {
   createdAt: number;
+  collectorId: string;
   trips: string[][];
 }
