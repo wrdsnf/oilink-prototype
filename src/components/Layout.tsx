@@ -1,13 +1,13 @@
 import { useEffect } from 'react';
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { BadgeCheck, Bell, Gift, Settings } from 'lucide-react';
+import { Bell, Settings } from 'lucide-react';
 import { useApp } from '../store/useApp';
-import { useRoleNotifications } from '../store/derived';
+import { useRoleNotifications, useSubscription } from '../store/derived';
+import { PLANS, rupiah } from '../lib/pricing';
 import { Wordmark } from './ui';
 import { ROLES, ROLE_ORDER } from './roles';
 import type { Role } from '../lib/types';
 
-const DAY = 24 * 3600_000;
 
 export function RoleSwitch({ className = '' }: { className?: string }) {
   const role = useApp((s) => s.role);
@@ -34,24 +34,18 @@ export function RoleSwitch({ className = '' }: { className?: string }) {
 
 function RoleStrip() {
   const role = useApp((s) => s.role);
-  const trialEndsAt = useApp((s) => s.aggregator.trialEndsAt);
-  const now = useApp((s) => s.sim.now);
-  if (role === 'aggregator') {
-    const days = Math.max(0, Math.ceil((trialEndsAt - now) / DAY));
-    return (
-      <Link to="/app/harga" className="flex items-center justify-center gap-1.5 bg-accent-500 px-4 py-1.5 text-xs font-bold text-slate-900">
-        <Gift size={14} aria-hidden /> Uji coba gratis — sisa {days} hari
-      </Link>
-    );
-  }
-  if (role === 'collector') {
-    return (
-      <div className="flex items-center justify-center gap-1.5 bg-ok-50 px-4 py-1.5 text-xs font-bold text-ok-800">
-        <BadgeCheck size={14} aria-hidden /> Mitra terverifikasi PT Daur Oli Nusantara (Demo) · gratis
-      </div>
-    );
-  }
-  return null;
+  const sub = useSubscription();
+  if (role !== 'collector') return null;
+  return (
+    <Link
+      to="/app/tagihan"
+      className={`flex items-center justify-center gap-2 px-4 py-1.5 text-xs font-bold ${sub.plan === 'pro' ? 'bg-accent-500 text-slate-900' : 'bg-brand-50 text-brand-700'}`}
+    >
+      <span className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wide ${sub.plan === 'pro' ? 'bg-brand-700 text-white' : 'bg-brand-700 text-white'}`}>{PLANS[sub.plan].name}</span>
+      {sub.quotaLabel} · {rupiah(sub.fee.total)}/bln
+      <span className="underline">Kelola</span>
+    </Link>
+  );
 }
 
 export function Layout() {

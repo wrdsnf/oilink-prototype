@@ -7,6 +7,7 @@ import { checkDeposit } from '../lib/ledger';
 import { fmtDate, fmtDateTime, fmtL, OIL_LABEL } from '../lib/format';
 import { useActiveWorkshopId } from './WorkshopHome';
 import { downloadCsv } from './B3Report';
+import { ProGate } from '../components/ui';
 
 const toInputDate = (t: number) => {
   const d = new Date(t);
@@ -97,6 +98,7 @@ export default function History() {
   const showDeposits = role === 'aggregator' || role === 'collector';
 
   return (
+    <ProGate title="Riwayat & laporan (Pro)" desc="Riwayat serah terima, setoran, rekap per bulan, dan ekspor CSV.">
     <div>
       <h1 className="text-xl font-bold">{isWorkshop ? 'Riwayat serah terima' : 'Riwayat & laporan'}</h1>
       <p className="text-sm text-slate-600">
@@ -247,5 +249,6 @@ export default function History() {
       )}
       <p className="mt-2 text-[11px] text-slate-500">Data sejak {pickups.length ? fmtDate(pickups[pickups.length - 1].createdAt) : '–'}.</p>
     </div>
+    </ProGate>
   );
 }

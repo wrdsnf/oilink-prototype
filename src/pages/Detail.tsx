@@ -5,13 +5,13 @@ import { useApp } from '../store/useApp';
 import { useWorkshopRows } from '../store/derived';
 import { levelCmFromDistance } from '../lib/volume';
 import { fmtDateTime, fmtL, fmtPct, fmtRelative, OIL_LABEL } from '../lib/format';
-import { DrumIllustration, SectionTitle, StatusBadge, TierBadge } from '../components/ui';
+import { DrumIllustration, ProBadge, ProGate, SectionTitle, StatusBadge, TierBadge } from '../components/ui';
 import { FillChart, PredictionCard } from '../components/SensorParts';
 
 export default function Detail() {
   const { id = '' } = useParams();
   const nav = useNavigate();
-  const row = useWorkshopRows().find((r) => r.w.id === id);
+  const row = useWorkshopRows(true).find((r) => r.w.id === id);
   const now = useApp((s) => s.sim.now);
   const role = useApp((s) => s.role);
   const routeSelection = useApp((s) => s.routeSelection);
@@ -44,6 +44,7 @@ export default function Detail() {
       <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold leading-tight">
         {w.name} <TierBadge tier={w.tier} />
       </h1>
+      {!w.enrolled && <p className="mt-1 inline-block rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">Nonaktif — aktif kembali di paket Pro</p>}
       <p className="text-sm text-slate-600">
         {w.address}, {w.kabupaten}
       </p>
@@ -134,8 +135,10 @@ export default function Detail() {
 
       {w.tier === 'iot' && (
         <>
-          <SectionTitle>Prediksi penuh</SectionTitle>
-          <PredictionCard workshopId={w.id} />
+          <SectionTitle right={<ProBadge />}>Prediksi penuh</SectionTitle>
+          <ProGate compact title="Prediksi drum penuh" desc="Rencanakan jemput sebelum drum meluap.">
+            <PredictionCard workshopId={w.id} />
+          </ProGate>
           <SectionTitle>Riwayat isi 14 hari (sensor)</SectionTitle>
           <FillChart workshopId={w.id} />
           {role === 'aggregator' && (

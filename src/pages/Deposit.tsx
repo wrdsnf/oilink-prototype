@@ -5,7 +5,6 @@ import { useApp } from '../store/useApp';
 import { checkDeposit } from '../lib/ledger';
 import { fmtDateTime, fmtL } from '../lib/format';
 import { Note, SectionTitle } from '../components/ui';
-import { CollectorPicker } from './CollectorHome';
 
 export default function Deposit() {
   const nav = useNavigate();
@@ -36,9 +35,6 @@ export default function Deposit() {
     <div>
       <h1 className="text-xl font-bold">Setor ke pengumpul berizin</h1>
       <p className="text-sm text-slate-600">Gabungkan beberapa serah terima jadi satu dokumen setoran ke {aggregator.name}. Dokumen ini dipakai untuk neraca liter.</p>
-      <div className="mt-3">
-        <CollectorPicker />
-      </div>
 
       <SectionTitle>Serah terima belum disetor ({pending.length})</SectionTitle>
       {pending.length === 0 ? (

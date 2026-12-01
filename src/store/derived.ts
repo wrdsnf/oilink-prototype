@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { useApp, litersOf, thresholdPctOf } from './useApp';
+import { useApp, litersOf, thresholdPctOf, subscriberWorkshops } from './useApp';
+import { calcMonthlyFee, PLANS, type MonthlyFee, type PlanId } from '../lib/pricing';
 import { pct } from '../lib/volume';
 import { haversineKm } from '../lib/geo';
 import { estimateConfidence } from '../lib/estimate';
@@ -26,7 +27,8 @@ export interface WorkshopRow {
   distKm: number;
 }
 
-export function useWorkshopRows(): WorkshopRow[] {
+/** Baris bengkel aktif (yang terdaftar di OILINK). `includeInactive` untuk halaman detail. */
+export function useWorkshopRows(includeInactive = false): WorkshopRow[] {
   const workshops = useApp((s) => s.workshops);
   const sensors = useApp((s) => s.sensors);
   const collectors = useApp((s) => s.collectors);
@@ -35,7 +37,9 @@ export function useWorkshopRows(): WorkshopRow[] {
   const tick = Math.floor(now / 300_000);
   return useMemo(
     () =>
-      workshops.map((w) => {
+      workshops
+        .filter((w) => includeInactive || w.enrolled)
+        .map((w) => {
         const collector = collectors.find((c) => c.id === w.collectorId);
         const sensor = sensors[w.id];
         const liters = litersOf(w, sensors, now);
@@ -59,7 +63,7 @@ export function useWorkshopRows(): WorkshopRow[] {
         };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [workshops, sensors, collectors, tick],
+    [workshops, sensors, collectors, tick, includeInactive],
   );
 }
 
@@ -84,4 +88,54 @@ export function useRoleNotifications() {
   const notifications = useApp((s) => s.notifications);
   const role = useApp((s) => s.role);
   return useMemo(() => notifications.filter((n) => n.audience.includes(role)), [notifications, role]);
+}
+
+export interface Subscription {
+  plan: PlanId;
+  workshops: number;
+  sensors: number;
+  included: number;
+  /** Batas maksimal (Infinity untuk Pro). */
+  max: number;
+  full: boolean;
+  fee: MonthlyFee;
+  /** Biaya pemasangan bengkel baru bulan berjalan. */
+  installFeeThisMonth: number;
+  installsThisMonth: number;
+  quotaLabel: string;
+}
+
+/** Ringkasan langganan pengepul demo: kuota, tagihan bulan ini, pemasangan. */
+export function useSubscription(): Subscription {
+  const plan = useApp((s) => s.plan);
+  const workshops = useApp((s) => s.workshops);
+  const installs = useApp((s) => s.installs);
+  const now = useApp((s) => s.sim.now);
+  const month = new Date(now).getMonth();
+  return useMemo(() => {
+    const mine = subscriberWorkshops(workshops);
+    const sensors = mine.filter((w) => w.tier === 'iot').length;
+    const p = PLANS[plan];
+    const fee = calcMonthlyFee(plan, mine.length, sensors);
+    const d = new Date(now);
+    const monthStart = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+    const thisMonth = installs.filter((i) => i.at >= monthStart);
+    const quotaLabel =
+      plan === 'basic'
+        ? `${mine.length} / ${p.maxWorkshops} bengkel`
+        : `${mine.length} / ${p.includedWorkshops} bengkel${fee.extraWorkshops ? `, +${fee.extraWorkshops} tambahan` : ''}`;
+    return {
+      plan,
+      workshops: mine.length,
+      sensors,
+      included: p.includedWorkshops,
+      max: p.maxWorkshops,
+      full: mine.length >= p.maxWorkshops,
+      fee,
+      installFeeThisMonth: thisMonth.reduce((a, i) => a + i.fee, 0),
+      installsThisMonth: thisMonth.length,
+      quotaLabel,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan, workshops, installs, month]);
 }

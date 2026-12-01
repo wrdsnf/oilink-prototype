@@ -1,5 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
-import { AlertTriangle, CircleDashed, Droplet, QrCode, Radio, WifiOff, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { AlertTriangle, CircleDashed, Droplet, Lock, QrCode, Radio, WifiOff, X } from 'lucide-react';
+import { useApp } from '../store/useApp';
 import type { Tier } from '../lib/types';
 
 export type FillStatus = 'offline' | 'full' | 'mid' | 'low';
@@ -188,4 +190,44 @@ export function Note({ children, tone = 'info' }: { children: ReactNode; tone?: 
     ok: 'border-ok-100 bg-ok-50 text-ok-800',
   };
   return <div className={`rounded-xl border p-3 text-sm ${tones[tone]}`}>{children}</div>;
+}
+
+/** Fitur Pro terkunci bila pengguna adalah pengepul demo dengan paket Basic. */
+export function useProLocked(): boolean {
+  const role = useApp((s) => s.role);
+  const plan = useApp((s) => s.plan);
+  return role === 'collector' && plan === 'basic';
+}
+
+export function ProBadge() {
+  return <span className="rounded-md bg-accent-500 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-900">Pro</span>;
+}
+
+/** Bungkus fitur Pro. Di paket Basic konten tetap terlihat (buram) + gembok & ajakan upgrade. */
+export function ProGate({ children, title, desc, compact }: { children: ReactNode; title: string; desc?: string; compact?: boolean }) {
+  const locked = useProLocked();
+  const setPlan = useApp((s) => s.setPlan);
+  if (!locked) return <>{children}</>;
+  return (
+    <div className="relative overflow-hidden rounded-2xl">
+      <div className="pointer-events-none max-h-[420px] select-none overflow-hidden opacity-60 blur-[3px]" aria-hidden>
+        {children}
+      </div>
+      <div className="absolute inset-0 flex items-center justify-center bg-white/55 p-4">
+        <div className={`card max-w-xs p-4 text-center ${compact ? 'py-3' : ''}`}>
+          <div className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-accent-100 text-accent-700">
+            <Lock size={18} aria-hidden />
+          </div>
+          <p className="text-sm font-bold">{title}</p>
+          {desc && <p className="mt-1 text-xs text-slate-600">{desc}</p>}
+          <button className="btn-warn mt-3 w-full" onClick={() => setPlan('pro')}>
+            Upgrade ke Pro
+          </button>
+          <Link to="/app/tagihan" className="mt-1 block text-xs font-semibold text-brand-700 underline">
+            Lihat Paket & Tagihan
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
 }

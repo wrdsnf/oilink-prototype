@@ -6,6 +6,8 @@ import type {
   Collector,
   Deposit,
   HistoryPoint,
+  Install,
+  Kabupaten,
   NotifKind,
   OilType,
   Pickup,
@@ -14,17 +16,18 @@ import type {
   SensorState,
   Workshop,
 } from '../lib/types';
-import { DEFAULT_THRESHOLD_PCT, distanceFromLiters, litersFromDistance, pct } from '../lib/volume';
+import { DEFAULT_THRESHOLD_PCT, distanceFromLiters, drumSpecFor, litersFromDistance, pct } from '../lib/volume';
 import { estimateLiters } from '../lib/estimate';
 import { checkDeposit } from '../lib/ledger';
+import { canAddWorkshop, PRICING, type PlanId } from '../lib/pricing';
 import { uid } from '../lib/misc';
-import { createSeed, LEAKY_COLLECTOR } from '../data/seed';
+import { createSeed, LEAKY_COLLECTOR, SUBSCRIBER_ID } from '../data/seed';
 import type { SensorReading } from '../data/sensorSource';
 import { showBrowserNotification } from './notify';
 
 const HOUR = 3600_000;
 const HISTORY_MS = 14 * 24 * HOUR;
-export const STORE_VERSION = 2;
+export const STORE_VERSION = 3;
 
 export interface SimState {
   running: boolean;
@@ -34,6 +37,11 @@ export interface SimState {
 
 interface Data {
   role: Role;
+  /** Paket langganan pengepul demo (pelanggan yang membayar). */
+  plan: PlanId;
+  subscriptionStart: number;
+  /** Biaya pemasangan bengkel baru yang sudah ditagihkan. */
+  installs: Install[];
   /** Pengepul yang sedang dipakai di mode "Pengepul lokal". */
   activeCollectorId: string;
   /** Bengkel yang sedang dipakai di mode bengkel kecil / besar. */
@@ -58,6 +66,8 @@ interface Data {
 
 interface Actions {
   setRole: (role: Role) => void;
+  setPlan: (plan: PlanId) => void;
+  addWorkshop: (w: NewWorkshop) => { ok: true; id: string } | { ok: false; reason: 'limit' };
   setActiveCollector: (id: string) => void;
   setActiveWorkshop: (id: string) => void;
   ingest: (readings: SensorReading[], clock: number) => void;
@@ -80,6 +90,28 @@ interface Actions {
 
 export type AppState = Data & Actions;
 
+export interface NewWorkshop {
+  name: string;
+  address: string;
+  kabupaten: Kabupaten;
+  lat: number;
+  lng: number;
+  capacityL: 100 | 200;
+  oilType: OilType;
+  sensor: boolean;
+  dailyL: number;
+}
+
+/** Bengkel aktif milik pengepul demo (dasar perhitungan kuota & tagihan). */
+export function subscriberWorkshops(workshops: Workshop[]): Workshop[] {
+  return workshops.filter((w) => w.collectorId === SUBSCRIBER_ID && w.enrolled);
+}
+
+/** Atur ulang bengkel aktif pengepul demo sesuai paket (Basic = 5 bengkel set Basic, Pro = semua). */
+function enrollFor(plan: PlanId, workshops: Workshop[]): Workshop[] {
+  return workshops.map((w) => (w.collectorId !== SUBSCRIBER_ID ? w : { ...w, enrolled: plan === 'pro' ? true : w.basicSet }));
+}
+
 /** Isi drum saat ini: sensor untuk bengkel IoT, estimasi dari laporan untuk bengkel QR. */
 export function litersOf(w: Workshop, sensors: Record<string, SensorState>, now: number): number {
   if (w.tier === 'iot' && sensors[w.id]) return sensors[w.id].liters;
@@ -97,8 +129,11 @@ function initialData(): Data {
     alerted[w.id] = pct(litersOf(w, seed.sensors, seed.now), w.drum.capacityL) >= thresholdPctOf(w);
   }
   return {
-    role: 'aggregator',
-    activeCollectorId: 'pg-1',
+    role: 'collector',
+    plan: 'basic',
+    subscriptionStart: seed.now - 75 * 24 * HOUR,
+    installs: [],
+    activeCollectorId: SUBSCRIBER_ID,
     activeQrId: seed.workshops.find((w) => w.tier === 'qr' && w.pickupRequestedAt === null)!.id,
     activeIotId: seed.workshops.find((w) => w.tier === 'iot' && w.online)!.id,
     aggregator: seed.aggregator,
@@ -138,7 +173,7 @@ function checkAlerts(state: Data, ids: string[]): Pick<Data, 'alerted' | 'notifi
   let notifications = state.notifications;
   for (const id of ids) {
     const w = state.workshops.find((x) => x.id === id);
-    if (!w || (w.tier === 'iot' && !w.online)) continue;
+    if (!w || !w.enrolled || (w.tier === 'iot' && !w.online)) continue;
     const l = litersOf(w, state.sensors, state.sim.now);
     const p = pct(l, w.drum.capacityL);
     const above = p >= thresholdPctOf(w);
@@ -168,7 +203,51 @@ export const useApp = create<AppState>()(
     (set, get) => ({
       ...initialData(),
 
-      setRole: (role) => set({ role }),
+      setRole: (role) => set(role === 'collector' ? { role, activeCollectorId: SUBSCRIBER_ID } : { role }),
+      setPlan: (plan) =>
+        set((s) => {
+          const workshops = enrollFor(plan, s.workshops);
+          const active = new Set(workshops.filter((w) => w.enrolled).map((w) => w.id));
+          return { plan, workshops, routeSelection: s.routeSelection.filter((id) => active.has(id)) };
+        }),
+
+      addWorkshop: (input) => {
+        const s = get();
+        if (!canAddWorkshop(s.plan, subscriberWorkshops(s.workshops).length)) return { ok: false, reason: 'limit' };
+        const n = s.workshops.length + 1;
+        const id = `bk-${String(n).padStart(2, '0')}`;
+        const drum = drumSpecFor(input.capacityL);
+        const tier = input.sensor && s.plan === 'pro' ? ('iot' as const) : ('qr' as const);
+        const w: Workshop = {
+          id,
+          name: input.name,
+          address: input.address,
+          kabupaten: input.kabupaten,
+          lat: input.lat,
+          lng: input.lng,
+          phone: `62812000040${String(n).padStart(2, '0')}`,
+          tier,
+          drum,
+          oilType: input.oilType,
+          drumCode: `OIL-YK-${String(n).padStart(3, '0')}`,
+          online: tier === 'iot',
+          dailyL: input.dailyL,
+          thresholdPct: null,
+          collectorId: SUBSCRIBER_ID,
+          lastReport: { t: s.sim.now, liters: 0, source: 'report' },
+          pickupRequestedAt: null,
+          enrolled: true,
+          basicSet: false,
+          addedAt: s.sim.now,
+        };
+        set({
+          workshops: [...s.workshops, w],
+          sensors: tier === 'iot' ? { ...s.sensors, [id]: { liters: 0, distanceCm: distanceFromLiters(0, drum), updatedAt: s.sim.now } } : s.sensors,
+          history: tier === 'iot' ? { ...s.history, [id]: [{ t: s.sim.now, l: 0 }] } : s.history,
+          installs: [...s.installs, { workshopId: id, at: s.sim.now, fee: PRICING.installFeePerWorkshop }],
+        });
+        return { ok: true, id };
+      },
       setActiveCollector: (activeCollectorId) => set({ activeCollectorId }),
       setActiveWorkshop: (id) =>
         set((s) => {
@@ -348,10 +427,10 @@ export const useApp = create<AppState>()(
     {
       name: 'oilink-demo-v1', // kunci sama dengan v1 supaya data lama ikut termigrasi (di-reset)
       version: STORE_VERSION,
-      // data versi lama (Magelang, Basic/Pro) tidak kompatibel → mulai dari seed baru
+      // data versi lama (v1 Magelang, v2 tanpa paket) tidak kompatibel → mulai dari seed baru
       migrate: () => initialData() as unknown as AppState,
     },
   ),
 );
 
-export { LEAKY_COLLECTOR };
+export { LEAKY_COLLECTOR, SUBSCRIBER_ID };

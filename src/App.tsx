@@ -21,6 +21,7 @@ import Notifications from './pages/Notifications';
 import Settings from './pages/Settings';
 import Pricing from './pages/Pricing';
 import About from './pages/About';
+import AddWorkshop from './pages/AddWorkshop';
 
 function RoleHome() {
   const role = useApp((s) => s.role);
@@ -52,7 +53,9 @@ export default function App() {
           <Route path="qr" element={<WorkshopQr />} />
           <Route path="notifikasi" element={<Notifications />} />
           <Route path="pengaturan" element={<Settings />} />
-          <Route path="harga" element={<Pricing />} />
+          <Route path="tagihan" element={<Pricing />} />
+          <Route path="harga" element={<Navigate to="/app/tagihan" replace />} />
+          <Route path="bengkel-baru" element={<AddWorkshop />} />
           <Route path="tentang" element={<About />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

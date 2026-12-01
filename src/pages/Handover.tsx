@@ -7,7 +7,6 @@ import { BottomSheet, Note, SectionTitle, StatusBadge, TierBadge } from '../comp
 import { QrScanner, parseDrumCode } from '../components/Qr';
 import { fmtL, fmtPct, OIL_LABEL } from '../lib/format';
 import type { OilType, Workshop } from '../lib/types';
-import { CollectorPicker } from './CollectorHome';
 
 export default function Handover() {
   const [params, setParams] = useSearchParams();
@@ -45,9 +44,6 @@ export default function Handover() {
     <div>
       <h1 className="text-xl font-bold">Scan QR & serah terima</h1>
       <p className="text-sm text-slate-600">Setiap penjemputan oli bekas (limbah B3) dicatat sebagai serah terima bengkel → pengepul (Digital Waste Passport).</p>
-      <div className="mt-3">
-        <CollectorPicker />
-      </div>
 
       {target && (
         <div className="card mt-4 p-4">

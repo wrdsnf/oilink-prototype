@@ -15,7 +15,13 @@ export function useActiveWorkshopId(): string {
   const role = useApp((s) => s.role);
   const qr = useApp((s) => s.activeQrId);
   const iot = useApp((s) => s.activeIotId);
-  return role === 'workshop-iot' ? iot : qr;
+  const workshops = useApp((s) => s.workshops);
+  const tier: Tier = role === 'workshop-iot' ? 'iot' : 'qr';
+  const id = tier === 'iot' ? iot : qr;
+  const cur = workshops.find((w) => w.id === id);
+  if (cur?.enrolled) return id;
+  // bengkel terpilih sedang nonaktif (mis. paket pengepul turun ke Basic) → pakai bengkel aktif pertama
+  return (workshops.find((w) => w.tier === tier && w.enrolled && (tier === 'qr' || w.online)) ?? workshops.find((w) => w.tier === tier && w.enrolled))?.id ?? id;
 }
 
 export function WorkshopPicker() {
@@ -29,7 +35,7 @@ export function WorkshopPicker() {
       <label className="label" htmlFor="ws-pick">Masuk sebagai bengkel (demo)</label>
       <select id="ws-pick" className="input" value={id} onChange={(e) => set(e.target.value)}>
         {workshops
-          .filter((w) => w.tier === tier)
+          .filter((w) => w.tier === tier && w.enrolled)
           .map((w) => (
             <option key={w.id} value={w.id}>
               {w.name}

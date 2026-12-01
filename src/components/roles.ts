@@ -32,9 +32,9 @@ export interface RoleMeta {
 export const ROLES: Record<Role, RoleMeta> = {
   aggregator: {
     label: 'Pengumpul berizin',
-    desc: 'Dashboard pasokan se-wilayah, neraca liter, rute',
+    desc: 'Terima setoran, neraca liter se-wilayah',
     Icon: Factory,
-    price: 'Dashboard Rp1 jt/bulan',
+    price: 'Gratis (pendukung)',
     tabs: [
       { to: '/app', label: 'Beranda', Icon: House, end: true },
       { to: '/app/peta', label: 'Peta', Icon: Map },
@@ -45,9 +45,9 @@ export const ROLES: Record<Role, RoleMeta> = {
   },
   collector: {
     label: 'Pengepul lokal',
-    desc: 'App lapangan: jemput, scan QR, setor',
+    desc: 'Pelanggan OILINK: kelola bengkel langganan, jemput, setor',
     Icon: Truck,
-    price: 'Gratis',
+    price: 'Berlangganan Basic / Pro',
     tabs: [
       { to: '/app', label: 'Beranda', Icon: House, end: true },
       { to: '/app/rute', label: 'Rute', Icon: Route },
@@ -60,7 +60,7 @@ export const ROLES: Record<Role, RoleMeta> = {
     label: 'Bengkel kecil',
     desc: 'Stiker QR: lapor isi drum, minta jemput',
     Icon: Store,
-    price: 'QR Rp15–20 rb/bulan',
+    price: 'Gratis (pemasangan dibayar pengepul)',
     tabs: [
       { to: '/app', label: 'Drum', Icon: Droplets, end: true },
       { to: '/app/riwayat', label: 'Riwayat', Icon: ClipboardList },
@@ -72,7 +72,7 @@ export const ROLES: Record<Role, RoleMeta> = {
     label: 'Bengkel besar',
     desc: 'Sensor IoT otomatis + laporan limbah B3',
     Icon: Radio,
-    price: 'Sensor Rp75 rb + laporan B3 Rp75 rb/bulan',
+    price: 'Gratis (sensor opsional lewat paket Pro pengepul)',
     tabs: [
       { to: '/app', label: 'Drum', Icon: Droplets, end: true },
       { to: '/app/laporan', label: 'Laporan B3', Icon: FileText },
@@ -84,13 +84,13 @@ export const ROLES: Record<Role, RoleMeta> = {
     label: 'Produsen pelumas',
     desc: 'Dashboard agregat program anti oli palsu',
     Icon: BarChart3,
-    price: 'Sponsor ±Rp10 rb per bengkel/bulan',
+    price: 'Mitra program',
     tabs: [
       { to: '/app', label: 'Dashboard', Icon: BarChart3, end: true },
-      { to: '/app/harga', label: 'Paket & Harga', Icon: Tags },
+      { to: '/app/tagihan', label: 'Model Harga', Icon: Tags },
       { to: '/app/tentang', label: 'Tentang', Icon: Info },
     ],
   },
 };
 
-export const ROLE_ORDER: Role[] = ['aggregator', 'collector', 'workshop-qr', 'workshop-iot', 'sponsor'];
+export const ROLE_ORDER: Role[] = ['collector', 'aggregator', 'workshop-qr', 'workshop-iot', 'sponsor'];

@@ -55,9 +55,22 @@ export interface Workshop {
   lastReport: DrumReport;
   /** Waktu bengkel menekan "Minta jemput" (null = tidak ada permintaan aktif). */
   pickupRequestedAt: number | null;
+  /** Aktif dalam langganan OILINK (bengkel pengepul demo bisa nonaktif saat paket Basic). */
+  enrolled: boolean;
+  /** Termasuk 5 bengkel paket Basic pengepul demo. */
+  basicSet: boolean;
+  /** Waktu ditambahkan lewat "Tambah bengkel" (null = data awal). */
+  addedAt: number | null;
 }
 
-/** Pengepul lokal (mitra gratis). */
+/** Catatan biaya pemasangan bengkel baru (sekali bayar). */
+export interface Install {
+  workshopId: string;
+  at: number;
+  fee: number;
+}
+
+/** Pengepul oli bekas — pelanggan OILINK yang membayar (pengepul demo) atau pengepul lain. */
 export interface Collector extends LatLng {
   id: string;
   name: string;
@@ -68,12 +81,11 @@ export interface Collector extends LatLng {
   baseLabel: string;
 }
 
-/** Pengumpul/pengolah berizin (pengguna utama yang membayar dashboard). */
+/** Pengumpul/pengolah berizin (pengguna pendukung, gratis: menerima setoran & melihat neraca). */
 export interface Aggregator extends LatLng {
   name: string;
   license: string;
   baseLabel: string;
-  trialEndsAt: number;
 }
 
 export interface SensorState {

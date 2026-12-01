@@ -20,28 +20,52 @@
 
 **Neraca liter (mass balance):** liter yang diambil pengepul dari bengkel dibandingkan dengan liter yang ia setor ke pengumpul berizin. Selisih > 10% → **"Potensi kebocoran"**.
 
+## Model bisnis & harga
+
+**Pelanggan yang membayar adalah pengepul oli bekas.** Pengepul berlangganan OILINK untuk mengelola bengkel-bengkel langganannya. Semua angka ada di satu file: [`src/lib/pricing.ts`](src/lib/pricing.ts).
+
+| Komponen | Harga | Keterangan |
+|---|---|---|
+| Biaya pemasangan | **Rp50.000 per bengkel** (sekali bayar) | Stiker QR drum + pemasangan + onboarding bengkel |
+| Paket **Basic** | **Rp70.000/bulan** | Maksimal **5 bengkel** |
+| Paket **Pro** | **Rp150.000/bulan** | Sudah termasuk **18 bengkel** |
+| Tambah bengkel (khusus Pro) | **+Rp10.000/bulan per bengkel** di atas 18 | Contoh: 25 bengkel = 150.000 + 7 × 10.000 = Rp220.000/bulan |
+| Sensor IoT (opsional, bengkel besar) | Add-on, default **Rp75.000/bulan per sensor** | Khusus Pro |
+
+| Fitur | Basic | Pro |
+|---|---|---|
+| QR drum + scan serah terima + bukti via WhatsApp | ✓ | ✓ |
+| Lapor isi drum oleh bengkel + notifikasi drum penuh | ✓ | ✓ |
+| Daftar siap jemput + rute sederhana (nearest-neighbor) | ✓ | ✓ |
+| Optimasi rute (pilih bengkel, 2-opt, pecah trip sesuai kapasitas) | 🔒 | ✓ |
+| Prediksi drum penuh + dashboard isi semua drum | 🔒 | ✓ |
+| Riwayat & laporan serah terima, ekspor CSV, neraca liter | 🔒 | ✓ |
+| Sensor IoT add-on | 🔒 | ✓ |
+
+Fitur Pro tetap terlihat di Basic dengan gembok + tombol "Upgrade ke Pro". Basic tidak bisa menambah bengkel ke-6.
+
 ## Peran di aplikasi
 
 | Peran | Yang dilihat/dilakukan | Bayar |
 |---|---|---|
-| **Pengumpul berizin** (pengguna utama) | Ringkasan pasokan, peta semua bengkel, neraca liter per pengepul, optimasi rute & penugasan, prediksi penuh, riwayat + CSV | Dashboard Rp1 jt/bulan (uji coba gratis 2–3 bulan) |
-| **Pengepul lokal** (mitra) | Siap jemput, rute + Google Maps, scan QR → bukti serah terima, setor ke pengumpul, badge mitra terverifikasi | Gratis |
-| **Bengkel kecil** | Lapor isi via QR, minta jemput, info pengepul resmi & jadwal, bukti serah terima, QR drum | QR Rp15–20 rb/bulan |
-| **Bengkel besar** | Semua fitur bengkel kecil + sensor otomatis, grafik 14 hari, prediksi, **laporan limbah B3 triwulan** | Sensor Rp75 rb/bulan + aktivasi, laporan B3 Rp75 rb/bulan |
-| **Produsen pelumas** (sponsor) | Dashboard agregat: % oli tertelusur, liter per kabupaten, tren bulanan, jumlah bengkel | Sponsor ±Rp10 rb per bengkel/bulan |
+| **Pengepul** (pelanggan) | Kuota & tagihan, tambah bengkel, siap jemput, rute, scan QR → bukti serah terima, setor ke pengumpul, dashboard & neraca (Pro) | Basic / Pro + pemasangan |
+| **Bengkel kecil** | Lapor isi via QR, minta jemput, info pengepul resmi & jadwal, bukti serah terima, QR drum | Gratis (pemasangan dibayar pengepul) |
+| **Bengkel besar** | Semua fitur bengkel kecil + sensor otomatis, grafik 14 hari, prediksi, laporan limbah B3 triwulan | Gratis (sensor = add-on paket Pro pengepul) |
+| **Pengumpul berizin** | Menerima setoran, neraca liter per pengepul & tanda potensi kebocoran, peta, riwayat | Gratis (pendukung) |
+| **Produsen pelumas** | Dashboard agregat: % oli tertelusur, liter per kabupaten, tren bulanan | Gratis (mitra program) |
 
-Peran dipilih di halaman pembuka dan bisa diganti cepat lewat pilihan peran di header.
+Peran dipilih di halaman pembuka (pengepul bisa langsung masuk sebagai Basic atau Pro) dan bisa diganti lewat pilihan peran di header. Saklar cepat Basic ⇄ Pro ada di ⚙ Pengaturan dan halaman **Paket & Tagihan**.
 
 ## Data demo (DIY)
 
-- 1 pengumpul berizin: *PT Daur Oli Nusantara (Demo)* — status uji coba gratis, sisa 47 hari.
-- 3 pengepul mitra: pick-up 600 L (Bantul), motor + jeriken 120 L (Kota Yogyakarta), pick-up box 800 L (Sleman).
-- 18 bengkel di Sleman, Bantul, dan Kota Yogyakarta: 13 bengkel kecil (QR, drum 100 L, ±175 L/bulan) dan 5 bengkel besar (sensor, drum 200 L, ±600–800 L/bulan, satu sensor offline).
-- Riwayat 3 bulan: serah terima bengkel → pengepul dan setoran mingguan pengepul → pengumpul. **UD Mitra Oli Sleman (Demo)** sengaja dibuat menyetor ±25% lebih sedikit supaya "Potensi kebocoran" terlihat.
+- Pengepul demo (pelanggan): *UD Barokah Jaya Oli (Demo)*, pick-up 600 L. **Paket Basic: 5 bengkel aktif.** Saat pindah ke Pro tersedia **18 bengkel** (13 QR + 5 bersensor). Ada 4 **calon bengkel** untuk demo "Tambah bengkel".
+- 2 pengepul lain (motor + jeriken 120 L, pick-up box 800 L) dengan 7 bengkel, supaya neraca liter di sisi pengumpul berizin terisi. *UD Mitra Oli Sleman (Demo)* sengaja menyetor ±25% lebih sedikit → "Potensi kebocoran".
+- 1 pengumpul berizin: *PT Daur Oli Nusantara (Demo)*. Riwayat 3 bulan serah terima & setoran.
+- Store versi 3 — data versi lama di localStorage otomatis di-reset ke seed baru.
 
 ## Stack
 
-Vite + React 18 + TypeScript (strict) · Tailwind CSS v4 · React Router · Leaflet + OpenStreetMap · qrcode + html5-qrcode · Recharts · Zustand (persist ke localStorage, versi store 2 — data v1 otomatis di-reset) · vite-plugin-pwa · Vitest.
+Vite + React 18 + TypeScript (strict) · Tailwind CSS v4 · React Router · Leaflet + OpenStreetMap · qrcode + html5-qrcode · Recharts · Zustand (persist ke localStorage, versi store 3) · vite-plugin-pwa · Vitest.
 
 ## Struktur
 
@@ -54,15 +78,16 @@ src/
     estimate.ts       estimasi isi drum bengkel QR dari laporan terakhir + laju
     ledger.ts         neraca liter per pengepul & tanda potensi kebocoran
     b3report.ts       agregasi serah terima per triwulan + batas lapor
-    lib.test.ts, v2.test.ts
+    pricing.ts        SEMUA harga & batas paket + calcMonthlyFee / calcInstallFee / canAddWorkshop
+    lib.test.ts, v2.test.ts, pricing.test.ts
   data/
-    seed.ts           data demo DIY (bengkel, pengepul, pengumpul, riwayat 3 bulan)
+    seed.ts           data demo DIY (bengkel, pengepul, pengumpul, calon bengkel, riwayat 3 bulan)
     sensorSource.ts   interface SensorSource + SimulatedSensorSource
   store/            Zustand store (peran, pickup, setoran, notifikasi), data turunan
   components/       Layout + nav per peran, UI kit, peta, QR, grafik sensor
   pages/            Landing, AggregatorHome, Ledger, MapPage, RoutePage, CollectorHome, Handover,
                     Deposit, Receipt, WorkshopHome, WorkshopQr, B3Report, SponsorHome, History,
-                    Pricing, Notifications, Settings, About
+                    Pricing (Paket & Tagihan), AddWorkshop, Notifications, Settings, About
 ```
 
 ## Menjalankan lokal
@@ -87,15 +112,14 @@ Repo ini sudah terhubung ke GitHub. Di https://vercel.com → **Add New… → P
 
 Sebelum mulai: ⚙ Pengaturan → **Reset data demo**.
 
-1. **(0:00) Bengkel kecil** — halaman pembuka → *Bengkel kecil*. Tekan **Penuh** di "Lapor isi drum" (seolah dari scan stiker QR), lalu **Minta jemput**. Tunjukkan kartu "Pengepul resmi bengkel Anda" — menjawab masalah "bengkel tidak tahu siapa pengepulnya".
-2. **(0:30) Pengepul lokal** — ganti peran ke *Pengepul lokal*, pilih pengepul bengkel tadi (mis. *Pengepul Motor Kota Lestari*). Lonceng berisi "minta jemput". Buka **Rute** → *Pilih yang siap* → rute optimal + **Buka di Google Maps**.
-3. **(1:00) Scan QR** — tab **Scan QR** → *Mulai serah terima* → scan QR drum (atau tombol *Demo: pakai kode*) → simpan → **bukti serah terima ber-QR**, *Kirim bukti ke bengkel via WhatsApp*.
-4. **(1:30) Setor** — tab **Setor** → buat dokumen setoran ke pengumpul berizin.
-5. **(1:50) Pengumpul berizin** — ganti peran. Tunjukkan liter tertelusur, lalu kartu merah **"Potensi kebocoran"** → **Neraca**: UD Mitra Oli Sleman menyetor ±25% lebih sedikit dari yang diambil. (Juri bisa memicu sendiri lewat ⚙ → *Simulasikan kebocoran*.)
-6. **(2:20) Bengkel besar** — ganti peran. Ilustrasi drum + `distance_cm` → liter dari sensor, grafik 14 hari, prediksi penuh. Tab **Laporan B3** → laporan triwulan + pengingat batas lapor → **Unduh CSV / Cetak PDF**.
-7. **(2:45) Produsen pelumas** — ganti peran. **% oli tertelusur** sampai pengolah resmi (vs ±10% nasional), liter per kabupaten, tren bulanan.
+1. **(0:00) Basic penuh** — halaman pembuka → *Masuk (Paket Basic)*. Header menunjukkan **5 / 5 bengkel · Rp70.000/bln**. Tunjukkan fitur Pro yang terkunci (dashboard isi semua drum, neraca, Optimasi Rute, Riwayat).
+2. **(0:30) Coba tambah bengkel** — *Tambah bengkel* → muncul "Paket Basic maksimal 5 bengkel" → **Upgrade ke Pro**. Header berubah jadi **18 / 18 bengkel**.
+3. **(0:50) Bengkel ke-19** — pilih calon *Bengkel Rantai Prambanan* (isi cepat) → ringkasan biaya: **pemasangan Rp50.000 + tagihan bulanan naik Rp10.000** → konfirmasi → QR drum langsung jadi. Buka **Paket & Tagihan**: rincian tagihan, biaya pemasangan bulan ini, kuota "19 / 18 bengkel, +1 tambahan", dan kalkulator (geser 1–40 bengkel).
+4. **(1:40) Optimasi rute** — tab **Rute** → *Pilih yang siap* → rute optimal vs urutan daftar, pecah trip sesuai kapasitas pick-up, **Buka di Google Maps**.
+5. **(2:10) Serah terima & laporan** — **Scan QR** → bukti serah terima via WhatsApp → **Setor**. Lalu **Riwayat** (ekspor CSV) dan neraca liter di Beranda.
+6. **(2:40) Pendukung** — ganti peran ke *Pengumpul berizin* untuk tanda **Potensi kebocoran**, atau *Bengkel besar* untuk laporan limbah B3 triwulan.
 
-Tips: siapkan HP kedua yang membuka tab **QR Drum** (peran bengkel) untuk di-scan secara live.
+Catatan: pengepul demo punya 5 bengkel bersensor di paket Pro, jadi total bulanan = Rp150.000 + 5 × Rp75.000 (add-on sensor, opsional).
 
 ## Cara kerja sensor (ringkas)
 

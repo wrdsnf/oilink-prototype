@@ -4,10 +4,10 @@ import { Marker, Polyline, Tooltip } from 'react-leaflet';
 import { AlertTriangle, CalendarCheck, CheckSquare, ClipboardCheck, ExternalLink, Info, Square, TrendingDown, Truck } from 'lucide-react';
 import { useApp } from '../store/useApp';
 import { useWorkshopRows, type WorkshopRow } from '../store/derived';
-import { planTrips, routeLength, estimateMinutes, googleMapsUrl, ROAD_FACTOR, type Stop, type TripPlan } from '../lib/route';
+import { nearestNeighbor, planTrips, routeLength, estimateMinutes, googleMapsUrl, ROAD_FACTOR, type Stop, type TripPlan } from '../lib/route';
 import { fmtDuration, fmtKm, fmtL, fmtPct, fmtDateTime } from '../lib/format';
 import { BaseMap, numberIcon } from '../components/MapParts';
-import { Note, SectionTitle, StatusBadge, TierBadge } from '../components/ui';
+import { Note, ProBadge, ProGate, SectionTitle, StatusBadge, TierBadge, useProLocked } from '../components/ui';
 import type { Collector, LatLng } from '../lib/types';
 
 const TRIP_COLORS = ['#0B2A66', '#d97706', '#1FA3A0', '#7c3aed', '#be123c', '#0369a1'];
@@ -43,12 +43,17 @@ export default function RoutePage() {
   const setActiveCollector = useApp((s) => s.setActiveCollector);
   const collector = collectors.find((c) => c.id === activeCollectorId) ?? collectors[0];
   const isAgg = role === 'aggregator';
+  const locked = useProLocked();
 
   return (
     <div>
-      <h1 className="text-xl font-bold">Optimasi Rute</h1>
+      <h1 className="text-xl font-bold">{locked ? 'Rute penjemputan' : 'Optimasi Rute'}</h1>
       <p className="text-sm text-slate-600">
-        {isAgg ? 'Pilih pengepul & bengkel, sistem menyusun urutan terpendek sesuai kapasitas kendaraan, lalu tugaskan.' : 'Rute penjemputan hari ini dari pangkalan Anda.'}
+        {isAgg
+          ? 'Pilih pengepul & bengkel, sistem menyusun urutan terpendek sesuai kapasitas kendaraan, lalu tugaskan.'
+          : locked
+            ? 'Rute sederhana: otomatis berisi bengkel siap jemput, diurutkan dari yang terdekat.'
+            : 'Rute penjemputan hari ini dari pangkalan Anda.'}
       </p>
       {isAgg && (
         <div className="card mt-3 p-3">
@@ -62,8 +67,42 @@ export default function RoutePage() {
           </select>
         </div>
       )}
-      <RoutePlanner collector={collector} />
+      {locked ? <BasicRoute collector={collector} /> : <RoutePlanner collector={collector} />}
     </div>
+  );
+}
+
+/** Paket Basic: rute sederhana nearest-neighbor dari semua bengkel siap jemput (tanpa 2-opt & tanpa pecah trip). */
+function BasicRoute({ collector }: { collector: Collector }) {
+  const rows = useWorkshopRows();
+  const ready = rows.filter((r) => r.w.collectorId === collector.id && r.status !== 'offline' && (r.status === 'full' || r.requested));
+  const key = ready.map((r) => `${r.w.id}:${Math.round(r.liters / 5)}`).join(',');
+  const stops = useMemo(() => nearestNeighbor(collector, ready.map(toStop)), [key, collector.lat, collector.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+  const km = routeLength(collector, stops);
+  const liters = stops.reduce((a, s) => a + s.liters, 0);
+  const plan: TripPlan<RStop> = { trips: stops.length ? [{ stops, liters, distanceKm: km }] : [], totalKm: km, totalLiters: liters, oversize: [] };
+  return (
+    <>
+      {liters > collector.capacityL && (
+        <div className="mt-3">
+          <Note tone="warn">
+            Total {fmtL(liters)} melebihi kapasitas kendaraan {fmtL(collector.capacityL)}. Rute sederhana tidak memecah trip otomatis — fitur itu ada di Optimasi Rute (Pro).
+          </Note>
+        </div>
+      )}
+      <RouteResult plan={plan} collector={collector} />
+      <SectionTitle right={<ProBadge />}>Optimasi Rute</SectionTitle>
+      <ProGate title="Optimasi Rute (Pro)" desc="Pilih bengkel sendiri, urutan dioptimasi dengan 2-opt dan dipecah per trip sesuai kapasitas kendaraan.">
+        <div className="card space-y-2 p-3">
+          {ready.slice(0, 4).map((r) => (
+            <div key={r.w.id} className="flex items-center gap-2 text-sm">
+              <CheckSquare size={18} className="text-brand-700" /> {r.w.name}
+            </div>
+          ))}
+          <div className="rounded-xl bg-ok-50 p-3 text-sm font-semibold text-ok-800">Contoh: rute optimal vs. urutan daftar, dipecah per trip</div>
+        </div>
+      </ProGate>
+    </>
   );
 }
 

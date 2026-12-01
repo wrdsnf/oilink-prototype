@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronRight, Info, Pause, Play, RotateCcw, ShieldAlert, Tags, Zap } from 'lucide-react';
 import { useApp, LEAKY_COLLECTOR } from '../store/useApp';
-import { useWorkshopRows } from '../store/derived';
+import { useSubscription, useWorkshopRows } from '../store/derived';
+import { PLANS, rupiah } from '../lib/pricing';
 import { RoleSwitch } from '../components/Layout';
 import { BrowserNotifToggle } from './Notifications';
 import { SectionTitle } from '../components/ui';
@@ -21,6 +22,9 @@ export default function Settings() {
   const simulateLeak = useApp((s) => s.simulateLeak);
   const setRole = useApp((s) => s.setRole);
   const reset = useApp((s) => s.reset);
+  const plan = useApp((s) => s.plan);
+  const setPlan = useApp((s) => s.setPlan);
+  const sub = useSubscription();
   const [fillId, setFillId] = useState(rows.find((r) => r.status !== 'full' && r.status !== 'offline')?.w.id ?? rows[0].w.id);
   const [leakId, setLeakId] = useState(collectors.find((c) => c.id !== LEAKY_COLLECTOR)?.id ?? collectors[0].id);
   const [leakDone, setLeakDone] = useState(false);
@@ -34,6 +38,26 @@ export default function Settings() {
       <div className="card flex items-center justify-between gap-3 p-3">
         <p className="text-sm text-slate-700">Lihat aplikasi sebagai:</p>
         <RoleSwitch />
+      </div>
+
+      <SectionTitle>Paket pengepul demo</SectionTitle>
+      <div className="card flex items-center justify-between gap-3 p-3">
+        <div className="text-sm">
+          <p className="font-semibold">Saklar cepat Basic ⇄ Pro</p>
+          <p className="text-xs text-slate-600">{sub.quotaLabel} · {rupiah(sub.fee.total)}/bulan</p>
+        </div>
+        <div className="flex rounded-xl bg-slate-100 p-0.5 text-xs font-bold" role="group" aria-label="Paket">
+          {(['basic', 'pro'] as const).map((p) => (
+            <button
+              key={p}
+              aria-pressed={plan === p}
+              onClick={() => setPlan(p)}
+              className={`min-h-10 rounded-[10px] px-4 ${plan === p ? (p === 'pro' ? 'bg-accent-500 text-slate-900 shadow' : 'bg-brand-700 text-white shadow') : 'text-slate-600'}`}
+            >
+              {PLANS[p].name}
+            </button>
+          ))}
+        </div>
       </div>
 
       <SectionTitle>Simulator</SectionTitle>
@@ -136,8 +160,8 @@ export default function Settings() {
 
       <SectionTitle>Lainnya</SectionTitle>
       <div className="card divide-y divide-slate-100">
-        <Link to="/app/harga" className="flex min-h-12 items-center gap-3 px-4 text-sm font-semibold">
-          <Tags size={18} className="text-brand-700" /> Paket & Harga <ChevronRight size={16} className="ml-auto text-slate-400" />
+        <Link to="/app/tagihan" className="flex min-h-12 items-center gap-3 px-4 text-sm font-semibold">
+          <Tags size={18} className="text-brand-700" /> Paket & Tagihan <ChevronRight size={16} className="ml-auto text-slate-400" />
         </Link>
         <Link to="/app/tentang" className="flex min-h-12 items-center gap-3 px-4 text-sm font-semibold">
           <Info size={18} className="text-brand-700" /> Tentang OILINK & prototype <ChevronRight size={16} className="ml-auto text-slate-400" />

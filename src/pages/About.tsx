@@ -1,4 +1,5 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { PLANS, PRICING, rupiah } from '../lib/pricing';
 import { ArrowLeft, ArrowRight, Check, Factory, QrCode, Radio, Store, Truck, X } from 'lucide-react';
 import { drumSpecFor } from '../lib/volume';
 import { Note, SectionTitle } from '../components/ui';
@@ -93,6 +94,18 @@ export default function About() {
             ))}
           </tbody>
         </table>
+      </div>
+
+      <SectionTitle>Model bisnis</SectionTitle>
+      <div className="card p-4 text-sm text-slate-700">
+        <p>
+          Yang membayar adalah <b>pengepul oli bekas</b>: paket Basic {rupiah(PLANS.basic.monthly)}/bulan (maks. {PLANS.basic.maxWorkshops} bengkel) atau Pro {rupiah(PLANS.pro.monthly)}/bulan (termasuk{' '}
+          {PLANS.pro.includedWorkshops} bengkel, +{rupiah(PRICING.extraWorkshopMonthly)}/bulan per bengkel tambahan), plus pemasangan {rupiah(PRICING.installFeePerWorkshop)} per bengkel. Bengkel, pengumpul
+          berizin, dan produsen pelumas memakai OILINK gratis.
+        </p>
+        <Link to="/app/tagihan" className="mt-2 inline-block font-semibold text-brand-700 underline">
+          Lihat paket & simulasi biaya
+        </Link>
       </div>
 
       <SectionTitle>Cara kerja sensor ultrasonik</SectionTitle>
